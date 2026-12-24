@@ -34,7 +34,7 @@ async def test_awb_and_pincode_are_url_encoded():
     seen = []
 
     async def handler(request: httpx.Request) -> httpx.Response:
-        seen.append(request.url.path)
+        seen.append(request.url.raw_path.decode("ascii"))
         return httpx.Response(200, json={"ok": True})
 
     async with DelliveryTMS(
