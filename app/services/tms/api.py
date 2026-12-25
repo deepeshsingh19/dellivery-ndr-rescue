@@ -1,10 +1,4 @@
-"""Small domain adapter for the Dellivery TMS sandbox.
-
-The route paths below are taken from the sandbox contract referenced during
-project setup. The NDR collection field defaults to "items" but remains
-configurable because that response key has not yet been confirmed from a
-sanitized live response.
-"""
+"""Domain adapter for the Dellivery TMS sandbox."""
 from __future__ import annotations
 
 import os
@@ -35,7 +29,7 @@ class DelliveryTMS:
         self.auth_scheme = auth_scheme if auth_scheme is not None else os.getenv(
             "TMS_AUTH_SCHEME", "Bearer"
         )
-        self.ndr_items_key = ndr_items_key or os.getenv("TMS_NDR_ITEMS_KEY", "items")
+        self.ndr_items_key = ndr_items_key or os.getenv("TMS_NDR_ITEMS_KEY", "data")
         auth_value = f"{self.auth_scheme} {api_key}".strip()
         self.client = TMSClient(
             api_key,
@@ -54,8 +48,10 @@ class DelliveryTMS:
     async def __aexit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
         await self.close()
 
-    async def list_ndr(self, *, page_size: int = 50):
-        """Yield NDR records. Field name is configurable pending live sample."""
+    async def list_ndr(self, *, page_size: int = 50, status: str = "open"):
+        """Yield NDR records, following the sandbox's next_page cursor."""
+        if status not in {"open", "closed"}:
+            raise ValueError("status must be 'open' or 'closed'")
         async for record in self.client.iter_paginated_records(
             "/v1/ndr",
             items_key=self.ndr_items_key,
@@ -63,6 +59,7 @@ class DelliveryTMS:
             page_param="page",
             page_size_param="per_page",
             page_size=page_size,
+            params={"status": status},
         ):
             yield record
 
