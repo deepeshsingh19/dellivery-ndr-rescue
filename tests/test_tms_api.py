@@ -8,14 +8,14 @@ from scripts.sample_tms import redact
 
 
 @pytest.mark.asyncio
-async def test_list_ndr_uses_documented_path_pagination_and_configured_items_key():
+async def test_list_ndr_uses_live_data_envelope_status_filter_and_pagination():
     seen = []
 
     async def handler(request: httpx.Request) -> httpx.Response:
         seen.append((request.url.path, dict(request.url.params)))
         return httpx.Response(
             200,
-            json={"items": [{"awb": "AWB-1"}], "next_page": None},
+            json={"data": [{"awb": "AWB-1"}], "next_page": None, "page": 1, "per_page": 10},
         )
 
     async with DelliveryTMS(
@@ -26,7 +26,7 @@ async def test_list_ndr_uses_documented_path_pagination_and_configured_items_key
         records = [r async for r in tms.list_ndr(page_size=10)]
 
     assert records == [{"awb": "AWB-1"}]
-    assert seen == [("/v1/ndr", {"page": "1", "per_page": "10"})]
+    assert seen == [("/v1/ndr", {"status": "open", "page": "1", "per_page": "10"})]
 
 
 @pytest.mark.asyncio
